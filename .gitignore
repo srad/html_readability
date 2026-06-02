@@ -1,0 +1,24 @@
+# Dart/Pub
+.dart_tool/
+.packages
+build/
+pubspec.lock
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Coverage
+coverage/
+
+# AI agents
+.claude/
+.cursor/
+.aider*
+.copilot/
+CLAUDE.md

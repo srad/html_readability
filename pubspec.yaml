@@ -1,0 +1,20 @@
+name: html_readability
+description: >-
+  Pure Dart port of Mozilla's Readability algorithm.
+  Extracts the main readable content from any HTML document.
+version: 0.1.0
+repository: https://github.com/srad/html_readability
+topics:
+  - html
+  - readability
+  - text-extraction
+  - web-scraping
+
+environment:
+  sdk: ^3.0.0
+
+dependencies:
+  html: ^0.15.6
+
+dev_dependencies:
+  test: ^1.24.0
