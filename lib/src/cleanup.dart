@@ -12,8 +12,6 @@ const _dropSize = {'table', 'th', 'td', 'hr', 'pre'};
 final _leadingInt = RegExp(r'^\s*([+-]?\d+)');
 final _base64 = RegExp(r'^data:\s*([^\s;,]+)\s*;\s*base64\s*,', caseSensitive: false);
 final _imageSet = RegExp(r'\.(jpg|jpeg|png|webp)\s+\d');
-final _imageFile = RegExp(r'^\s*\S+\.(jpg|jpeg|png|webp)\S*\s*$');
-final _srcset = RegExp(r'(\S+)(\s+[\d.]+[xw])?(\s*(?:,|$))');
 final _urlControls = RegExp(r'[\t\n\r]');
 final _scheme = RegExp(r'^[a-zA-Z][a-zA-Z\d+.-]*:');
 final _colonInPath = RegExp(r'^[^/?#]*:');
@@ -80,7 +78,7 @@ void _lazyImages(Element root) {
       if (const {'src', 'srcset', 'alt'}.contains(attr.key)) continue;
       final value = attr.value;
       final key = _imageSet.hasMatch(value) ? 'srcset' :
-          _imageFile.hasMatch(value) ? 'src' : null;
+          isImageFile(value) ? 'src' : null;
       if (key == null) continue;
       if (node.localName != 'figure') {
         attrs[key] = value;
@@ -291,7 +289,7 @@ extension _Output on _Reader {
         final value = media.attributes[key];
         if (value == null || value.isEmpty) continue;
         media.attributes[key] = key != 'srcset' ? resolve(value) :
-            value.replaceAllMapped(_srcset, (m) => resolve(m[1]!) + (m[2] ?? '') + m[3]!);
+            mapSrcset(value, url: resolve);
       }
     }
     final preserve = {'page', ...options.classesToPreserve};

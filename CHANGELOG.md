@@ -1,3 +1,7 @@
+## 0.2.1
+
+- Fix slow extraction on crafted pages. Long `srcset`, lazy-image or meta `property` attributes could make parsing take quadratic time, about a minute for a 40 KB attribute. They are now processed in linear time with unchanged results.
+
 ## 0.2.0
 
 - Align article scoring, cleanup, titles, media and retries with Mozilla Readability ab4027a. Short articles now keep the longest cleaned attempt.

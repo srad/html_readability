@@ -8,10 +8,6 @@ final _tokens = RegExp(r'\W+');
 final _separator = RegExp(r'\s[|\-–—\\/>»]\s');
 final _hierarchical = RegExp(r'\s[\\/>»]\s');
 final _whitespace = RegExp(r'\s+');
-final _property = RegExp(
-  r'\s*(article|dc|dcterm|og|twitter)\s*:\s*(author|creator|description|published_time|title|site_name)\s*',
-  caseSensitive: false,
-);
 final _name = RegExp(
   r'^\s*(?:(dc|dcterm|og|twitter|parsely|weibo:(article|webpage))\s*[-.:]\s*)?(author|creator|pub-date|description|title|site_name)\s*$',
   caseSensitive: false,
@@ -136,7 +132,7 @@ class _Metadata {
     for (final meta in doc.getElementsByTagName('meta')) {
       final content = meta.attributes['content'];
       if (content == null || content.isEmpty) continue;
-      final key = _property.firstMatch(meta.attributes['property'] ?? '')?[0] ??
+      final key = metaProperty.firstMatch(meta.attributes['property'] ?? '')?[0] ??
           _name.firstMatch(meta.attributes['name'] ?? '')?[0];
       if (key == null) continue;
       values[key.toLowerCase().replaceAll(_whitespace, '').replaceAll('.', ':')] =
