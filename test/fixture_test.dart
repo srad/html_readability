@@ -1,103 +1,79 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:html_readability/html_readability.dart';
 import 'package:test/test.dart';
 
-void main() {
-  final fixturesDir = Directory('test/test-pages');
-  if (!fixturesDir.existsSync()) {
-    print('No test-pages directory found — skipping fixture tests');
-    return;
-  }
+// Mozilla ab4027a, test-readability.js and test-isProbablyReaderable.js.
+// Their expected HTML is pretty-printed. Compare parsed nodes, ignoring only
+// formatting whitespace and attribute order, with verbatim preformatted text.
+final _space = RegExp(r'\s+');
 
-  final testDirs = fixturesDir
-      .listSync()
-      .whereType<Directory>()
-      .toList()
+String _read(Directory dir, {required String file}) =>
+    File.fromUri(dir.uri.resolve(file)).readAsStringSync()
+        .replaceAll('\r\n', '\n').trim();
+
+Iterable<Object> _tree(Node node, {bool verbatim = false}) sync* {
+  if (node is Text) {
+    final text = verbatim ? node.text : node.text.replaceAll(_space, ' ').trim();
+    if (text.isNotEmpty) yield text;
+  } else if (node is Element) {
+    yield [node.localName, node.namespaceUri, {
+      for (final attr in node.attributes.entries) attr.key.toString(): attr.value,
+    }];
+    for (final child in node.nodes) {
+      yield* _tree(child, verbatim: verbatim || node.localName == 'pre');
+    }
+    yield ['/end', node.localName];
+  }
+}
+
+void _compare(Element actual, {required Element expected}) {
+  final left = _tree(actual).iterator;
+  final right = _tree(expected).iterator;
+  var index = 0;
+  while (left.moveNext()) {
+    if (!right.moveNext()) fail('Unexpected node $index: ' + left.current.toString());
+    expect(left.current, equals(right.current), reason: 'DOM node $index');
+    index++;
+  }
+  if (right.moveNext()) fail('Missing node $index: ' + right.current.toString());
+}
+
+void main() {
+  final pages = Directory('test/test-pages').listSync().whereType<Directory>().toList()
     ..sort((a, b) => a.path.compareTo(b.path));
 
-  group('Mozilla Readability fixtures', () {
-    for (final dir in testDirs) {
-      final name =
-          dir.uri.pathSegments.where((s) => s.isNotEmpty).last;
-      final sourceFile = File('${dir.path}/source.html');
-      final metadataFile = File('${dir.path}/expected-metadata.json');
-      final expectedFile = File('${dir.path}/expected.html');
+  test('pinned Mozilla corpus is complete', () => expect(pages, hasLength(130)));
 
-      if (!sourceFile.existsSync()) continue;
+  for (final dir in pages) {
+    final name = dir.uri.pathSegments.reversed.skip(1).first;
+    test('Mozilla $name', () {
+      final html = _read(dir, file: 'source.html');
+      final meta = jsonDecode(_read(dir, file: 'expected-metadata.json')) as Map;
+      final expected = html_parser.parse(_read(dir, file: 'expected.html')).body!;
 
-      test(name, () {
-        final sourceHtml = sourceFile.readAsStringSync();
-        final result = readability(sourceHtml);
-
-        // 1. Must not throw
-        expect(result, isNotNull);
-        expect(result.textContent, isA<String>());
-
-        // 2. If expected metadata exists, verify title extraction
-        if (metadataFile.existsSync()) {
-          final metadata = jsonDecode(metadataFile.readAsStringSync())
-              as Map<String, dynamic>;
-          final expectedTitle = metadata['title'] as String?;
-          if (expectedTitle != null && expectedTitle.isNotEmpty) {
-            expect(
-              result.title,
-              isNotEmpty,
-              reason: '$name: title should not be empty',
-            );
-          }
-        }
-
-        // 3. If expected output exists, verify we capture the key content
-        if (expectedFile.existsSync()) {
-          final expectedHtml = expectedFile.readAsStringSync();
-          final expectedDoc = html_parser.parse(expectedHtml);
-          final expectedText = expectedDoc.body?.text
-                  .replaceAll(RegExp(r'\s+'), ' ')
-                  .trim() ??
-              '';
-
-          if (expectedText.length >= 100) {
-            final expectedWords = expectedText
-                .split(RegExp(r'\s+'))
-                .where((w) => w.length > 5)
-                .where((w) => !w.contains(RegExp(r'[<>{};=()]')))
-                .take(30)
-                .toList();
-
-            final found = expectedWords
-                .where((w) => result.textContent.contains(w))
-                .length;
-            final ratio =
-                expectedWords.isEmpty ? 1.0 : found / expectedWords.length;
-
-            expect(
-              ratio,
-              greaterThanOrEqualTo(0.25),
-              reason:
-                  '$name: only $found/${expectedWords.length} key words found '
-                  '(${(ratio * 100).toStringAsFixed(0)}%). '
-                  'Expected at least 25% overlap with Mozilla expected output.',
-            );
-          }
-        }
-
-        // 4. Result should have non-trivial content for readable pages
-        if (metadataFile.existsSync()) {
-          final metadata = jsonDecode(metadataFile.readAsStringSync())
-              as Map<String, dynamic>;
-          final readable = metadata['readerable'] as bool? ?? true;
-          if (readable) {
-            expect(
-              result.textContent.trim().length,
-              greaterThan(50),
-              reason: '$name: readable page produced too little text',
-            );
-          }
-        }
-      });
-    }
-  });
+      // A negative prediction is not a failed extraction.
+      expect(isProbablyReaderable(html), meta['readerable']);
+      final result = Readability(
+        html,
+        documentUri: Uri.parse('http://fakehost/test/page.html'),
+        options: const ReadabilityOptions(classesToPreserve: ['caption']),
+      ).parse();
+      expect(result, isNotNull);
+      expect(result!.title, meta['title']);
+      expect(result.byline, meta['byline']);
+      expect(result.dir, meta['dir']);
+      expect(result.lang, meta['lang']);
+      expect(result.siteName, meta['siteName']);
+      expect(result.publishedTime, meta['publishedTime']);
+      expect(result.excerpt, meta['excerpt']);
+      expect(result.length, result.textContent.length);
+      final actual = html_parser.parse(result.content).body!;
+      expect(result.textContent, actual.text);
+      _compare(actual, expected: expected);
+    });
+  }
 }

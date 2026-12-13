@@ -33,7 +33,8 @@ void main() {
       ''';
 
       final result = readability(html);
-      expect(result.title, equals('Test Article'));
+      // Mozilla retains the full title when removing the suffix leaves few words.
+      expect(result.title, equals('Test Article - My Blog'));
       expect(result.textContent, contains('first paragraph'));
       expect(result.textContent, contains('second paragraph'));
       expect(result.textContent, isNot(contains('Popular Posts')));
