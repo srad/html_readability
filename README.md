@@ -5,9 +5,7 @@ Extract an article from an HTML string in a Flutter app, on the web or on a Dart
 server. The package uses [html](https://pub.dev/packages/html) to parse the
 document locally. It does not fetch the page, run scripts or load resources.
 
-This checkout requires Dart 3.6 or later. The examples below use the
-unreleased API. To try it from another project, use a local path dependency
-on this checkout. `dart pub add html_readability` installs the published release.
+Requires Dart 3.6 or later. Install it with `dart pub add html_readability`.
 
 ## Extract text
 

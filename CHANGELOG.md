@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.0
 
 - Align article scoring, cleanup, titles, media and retries with Mozilla Readability ab4027a. Short articles now keep the longest cleaned attempt.
 - Add nullable parsing, typed custom serialization, metadata, document URL resolution, extraction options and a quick readerability check.
