@@ -1,4 +1,5 @@
 test/
+benchmark/
 build/
 .dart_tool/
 .packages

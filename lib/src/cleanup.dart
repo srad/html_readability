@@ -150,7 +150,21 @@ extension _Cleaning on _Attempt {
   void _prune(Element root, {required String tag}) {
     if (!conditional) return;
     final contents = <Element, Element>{};
+    // Descendants are visited first, so a subtree's text cannot change once
+    // an ancestor has read it. A wrapper whose other nodes are whitespace has
+    // the same trimmed, collapsed text as its only element child.
+    final sources = <Element, Element>{};
+    final texts = <Element, String>{};
+    String text(Element e) {
+      final source = sources[e] ?? e;
+      return texts[source] ??= _inner(source);
+    }
     for (final e in root.getElementsByTagName(tag).reversed) {
+      final children = e.children;
+      if (children.length == 1 &&
+          e.nodes.every((n) => n is Element || n is Text && n.text.trim().isEmpty)) {
+        sources[e] = sources[children.first] ?? children.first;
+      }
       if (dataTables.contains(e) || _inside(e, tag: 'code') ||
           dataTables.isNotEmpty && (_ancestors(e).any(dataTables.contains) ||
               e.getElementsByTagName('table').any(dataTables.contains))) continue;
@@ -161,13 +175,21 @@ extension _Cleaning on _Attempt {
           ? contents[only] ?? only : e;
       if (content != e) contents[e] = content;
       final weight = _weight(e);
-      if (weight < 0 || _suspicious(e, content: content, weight: weight)) e.remove();
+      if (weight < 0 || _suspicious(e, content: content, weight: weight, textOf: text)) {
+        e.remove();
+      }
     }
   }
 
-  bool _suspicious(Element e, {required Element content, required double weight}) {
-    final text = _inner(content);
-    if (','.allMatches(text).length >= 10) return false;
+  bool _suspicious(Element e, {required Element content, required double weight,
+      required String Function(Element) textOf}) {
+    final text = textOf(content);
+    // Stop at the tenth comma instead of counting every one at each level.
+    var commas = 0;
+    for (var i = text.indexOf(','); i >= 0 && commas < 10; i = text.indexOf(',', i + 1)) {
+      commas++;
+    }
+    if (commas >= 10) return false;
     // Scan descendants once. The text-density check only distinguishes zero
     // from nonzero, so avoid summing the same prose at every nesting level.
     var images = 0, items = 0, paragraphs = 0, inputs = 0, embeds = 0;
@@ -192,13 +214,13 @@ extension _Cleaning on _Attempt {
       if (_headings.contains(tag)) headingLength += _inner(child).length;
       if (!hasProse && text.isNotEmpty &&
           (patterns.blocks.contains(tag) || const {'span', 'li', 'td'}.contains(tag))) {
-        hasProse = child.text.trim().isNotEmpty;
+        hasProse = textOf(child).isNotEmpty;
       }
     }
     if (patterns.adOrLoading.hasMatch(text)) return true;
     final list = e.localName == 'ul' || listLength > 0.9 * text.length;
     final figure = _inside(e, tag: 'figure');
-    final links = _linkDensity(content);
+    final links = _linkDensity(content, text: text);
     final remove = !figure && images > 1 && paragraphs / images < 0.5 ||
         !list && items - 100 > paragraphs ||
         inputs > paragraphs ~/ 3 ||

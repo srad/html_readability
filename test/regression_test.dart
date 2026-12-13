@@ -29,6 +29,30 @@ void main() {
     expect(result.htmlContent, contains('<p>Second</p>'));
   });
 
+  test('every retry starts from the prepared document', () {
+    const html = '<div class="comment">Unlikely, but restored on retry.</div>'
+        '<div>First<br><br>Second <b>bold</b> text, with a comma.</div>'
+        '<svg><title>Chart</title></svg><table><tr><td>Cell, one</td></tr></table>';
+    final reader = Readability(html,
+        options: const ReadabilityOptions(charThreshold: 100000));
+    final first = reader.parse()!;
+    final second = reader.parse()!;
+    expect(first.textContent, contains('Unlikely, but restored on retry.'));
+    expect(first.textContent, contains('Second bold text, with a comma.'));
+    expect(second.content, first.content);
+    expect(second.textContent, first.textContent);
+  });
+
+  test('deeply nested wrappers keep their text', () {
+    final html = '${'<div>\n' * 600}<p>Deep text.</p>${'\n</div>' * 600}';
+    expect(readability(html).textContent, 'Deep text.');
+  });
+
+  test('convenience text collapses spaces, tabs and blank lines only', () {
+    final result = readability('<pre>a \t b  c\n\n\n\nd  e</pre>');
+    expect(result.textContent, 'a b c\n\nd  e');
+  });
+
   test('metadata entities handle invalid Unicode scalar values', () {
     expect(readability('<meta property="og:title" content="&amp;#xD800;">'
         '<p>Body</p>').title, '\uFFFD');

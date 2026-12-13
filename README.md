@@ -146,10 +146,13 @@ for raw text, parsed HTML structure and attributes, metadata and readerability.
 ### Performance
 
 Extraction is synchronous. In local Dart VM comparisons with the initial port,
-fixture `001` took about twice as long and a synthetic page with 300 nested
-divs took four to five times as long. The large `yahoo-2` fixture was faster.
-These results depend on page structure. If latency matters, benchmark a
-representative set of pages before upgrading.
+fixture `001` takes about as long, and the large `yahoo-2` fixture is about 25%
+faster. A synthetic page with 300 nested divs takes about 20% longer when it
+holds a full article. It takes about 2.3 times as long when the article is short,
+because short articles are retried with relaxed rules, as in Mozilla's
+implementation. Results depend on page structure. If latency matters, run
+`dart run benchmark/extract_benchmark.dart` from a source checkout and
+benchmark a representative set of pages before upgrading.
 
 ## Attribution
 

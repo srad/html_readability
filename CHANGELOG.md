@@ -3,7 +3,7 @@
 - Align article scoring, cleanup, titles, media and retries with Mozilla Readability ab4027a. Short articles now keep the longest cleaned attempt.
 - Add nullable parsing, typed custom serialization, metadata, document URL resolution, extraction options and a quick readerability check.
 - Keep the non-null convenience API. Article boundaries, titles and HTML structure can change. The convenience API returns empty content only when extraction finds no article.
-- Parsing can take longer on some pages, especially deeply nested documents.
+- Short articles take longer to parse than in 0.1.0, because extraction retries them with relaxed rules. Other pages parse in about the same time or faster.
 - Require Dart 3.6 and html 0.15.8 or later within the supported ranges. Development requires Dart 3.11 and test 1.34.0 or later.
 - Check all 130 upstream examples against expected markup, metadata and readerability.
 

@@ -10,8 +10,9 @@ const _roles = {'menu', 'menubar', 'complementary', 'navigation', 'alert', 'aler
 const _keepSibling = {'div', 'article', 'section', 'p', 'ol', 'ul'};
 final _sentence = RegExp(r'\.( |$)');
 
-double _linkDensity(Element node) {
-  final length = _inner(node).length;
+/// [text] must be `_inner(node)` when given; callers pass it to avoid a rescan.
+double _linkDensity(Element node, {String? text}) {
+  final length = (text ?? _inner(node)).length;
   if (length == 0) return 0;
   var linked = 0.0;
   for (final link in node.getElementsByTagName('a')) {
@@ -24,11 +25,23 @@ double _linkDensity(Element node) {
 extension _Extraction on _Reader {
   Element? _extract(Element body) {
     // Restore the prepared body for each retry. Never score a previous attempt's DOM.
-    final cache = body.innerHtml;
+    // Retries see the prepared body after one serialization round trip. A clone
+    // serializes identically, and a clone of the reparsed body equals another
+    // parse, so the string is built and parsed only once, and only if needed.
+    final prepared = body.clone(true);
+    Element? reparsed;
     Element? best;
     var longest = 0;
     for (var pass = 0; pass < 4; pass++) {
-      if (pass > 0) body.innerHtml = cache;
+      if (pass == 1) {
+        body.innerHtml = prepared.innerHtml;
+        reparsed = body.clone(true);
+      } else if (reparsed != null) {
+        body.nodes.clear();
+        for (final node in reparsed.nodes) {
+          body.append(node.clone(true));
+        }
+      }
       final attempt = _Attempt(reader: this, pass: pass);
       final article = attempt.grab(body);
       final length = _inner(article).length;
@@ -236,7 +249,7 @@ class _Attempt {
     if (points != null && points + bonus >= math.max(10, score * 0.2)) return true;
     if (sibling.localName != 'p') return false;
     final text = _inner(sibling);
-    final density = _linkDensity(sibling);
+    final density = _linkDensity(sibling, text: text);
     return text.length > 80 && density < 0.25 ||
         text.length < 80 && density == 0 && _sentence.hasMatch(text);
   }

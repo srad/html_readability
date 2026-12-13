@@ -120,6 +120,9 @@ extension ReadabilityMetadata on ReadabilityResult {
   int get length => textContent.length;
 }
 
+final _blankRuns = RegExp(r'\t[ \t]*| [ \t]+');
+final _blankLines = RegExp(r'\n{3,}');
+
 /// Extracts normalized text. A rejected document has empty content.
 ReadabilityResult readability(String html, {
   String? fallbackTitle,
@@ -129,12 +132,14 @@ ReadabilityResult readability(String html, {
   final reader = _Reader(Readability(html, documentUri: documentUri, options: options));
   final article = reader.parse(serializer: (element) => element.innerHtml);
   final title = reader.metadata.title;
+  // Same result as replacing every `[ \t]+` run, but single spaces stay as
+  // they are instead of being rewritten one match at a time.
+  var text = (article?.textContent ?? '').replaceAll(_blankRuns, ' ');
+  if (text.contains('\n\n\n')) text = text.replaceAll(_blankLines, '\n\n');
   return _Result(
     metadata: reader.metadata,
     title: title.isEmpty ? fallbackTitle ?? '' : title,
-    textContent: (article?.textContent ?? '')
-        .replaceAll(RegExp(r'[ \t]+'), ' ')
-        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+    textContent: text
         .split('\n')
         .map((line) => line.trim())
         .join('\n')

@@ -11,7 +11,37 @@ final _hiddenStyle = RegExp(
   caseSensitive: false,
 );
 
-String _inner(Element e) => e.text.trim().replaceAll(_spaces, ' ');
+String _inner(Element e) => _collapse(e.text.trim());
+
+// Code units matched by RegExp(r'\s'), which follows JavaScript and excludes
+// U+0085 even though String.trim removes it.
+bool _regExpSpace(int c) =>
+    c == 0x20 || c >= 0x09 && c <= 0x0d ||
+    c >= 0xa0 && (c == 0xa0 || c == 0x1680 || c >= 0x2000 && c <= 0x200a ||
+        c == 0x2028 || c == 0x2029 || c == 0x202f || c == 0x205f ||
+        c == 0x3000 || c == 0xfeff);
+
+/// Same result as `text.replaceAll(_spaces, ' ')` without a regex scan.
+String _collapse(String text) {
+  StringBuffer? out;
+  var copied = 0;
+  for (var i = 0; i < text.length; i++) {
+    if (!_regExpSpace(text.codeUnitAt(i))) continue;
+    var end = i + 1;
+    while (end < text.length && _regExpSpace(text.codeUnitAt(end))) {
+      end++;
+    }
+    if (end - i >= 2) {
+      (out ??= StringBuffer())
+        ..write(text.substring(copied, i))
+        ..write(' ');
+      copied = end;
+    }
+    i = end - 1;
+  }
+  if (out == null) return text;
+  return (out..write(text.substring(copied))).toString();
+}
 
 // package:html parses a CSS selector on every query. Most cleaning passes
 // only need a snapshot of tags in document order.
