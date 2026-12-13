@@ -29,14 +29,31 @@ class ReadabilityOptions {
     this.linkDensityModifier = 0,
   });
 
+  /// Prints a line of diagnostics for each extraction attempt.
   final bool debug;
+
+  /// Throws [StateError] when the parsed document has more elements. Zero disables the limit.
   final int maxElemsToParse;
+
+  /// Number of top-scoring candidates compared when choosing the article container.
   final int nbTopCandidates;
+
+  /// Minimum article length in characters before retrying with relaxed rules.
   final int charThreshold;
+
+  /// Keeps every class attribute instead of removing them.
   final bool keepClasses;
+
+  /// Classes kept, alongside `page`, when [keepClasses] is false.
   final List<String> classesToPreserve;
+
+  /// Ignores JSON-LD metadata.
   final bool disableJSONLD;
+
+  /// Embedded video sources to keep. Defaults to Mozilla's list of known hosts.
   final RegExp? allowedVideoRegex;
+
+  /// Added to the link-density limits used during cleanup.
   final double linkDensityModifier;
 }
 
@@ -52,15 +69,34 @@ class ReadabilityArticle<T> {
         dir = metadata.dir,
         lang = metadata.lang;
 
+  /// The cleaned article container as returned by the serializer.
   final T content;
+
+  /// Raw text of the article, with its original whitespace.
   final String textContent;
+
+  /// Length of [textContent] in UTF-16 code units.
   int get length => textContent.length;
+
+  /// Article title, or the empty string when none was found.
   final String title;
+
+  /// Author line from metadata or the page.
   final String? byline;
+
+  /// Description from metadata, or the first article paragraph.
   final String? excerpt;
+
+  /// Name of the publishing site.
   final String? siteName;
+
+  /// Publication time exactly as the page states it.
   final String? publishedTime;
+
+  /// Text direction found on the article or its ancestors.
   final String? dir;
+
+  /// Language from the root element's `lang` attribute.
   final String? lang;
 }
 
@@ -71,8 +107,13 @@ class Readability {
     this.options = const ReadabilityOptions(),
   });
 
+  /// The HTML document to parse.
   final String html;
+
+  /// The page address used to resolve relative links, images and source sets.
   final Uri? documentUri;
+
+  /// Extraction options.
   final ReadabilityOptions options;
 
   /// Returns null if no article text survived. HTML is not sanitized.
@@ -92,8 +133,13 @@ class ReadabilityResult {
     required this.htmlContent,
   });
 
+  /// Article title, or the fallback title when none was found.
   final String title;
+
+  /// Article text with spaces, tabs and blank lines normalized.
   final String textContent;
+
+  /// Cleaned article HTML, or the empty string when no article was found.
   final String htmlContent;
 }
 
@@ -111,12 +157,25 @@ extension ReadabilityMetadata on ReadabilityResult {
     return result is _Result ? result.metadata : null;
   }
 
+  /// Author line from metadata or the page.
   String? get byline => _info?.byline;
+
+  /// Description from metadata, or the first article paragraph.
   String? get excerpt => _info?.excerpt;
+
+  /// Name of the publishing site.
   String? get siteName => _info?.siteName;
+
+  /// Publication time exactly as the page states it.
   String? get publishedTime => _info?.publishedTime;
+
+  /// Text direction found on the article or its ancestors.
   String? get dir => _info?.dir;
+
+  /// Language from the root element's `lang` attribute.
   String? get lang => _info?.lang;
+
+  /// Length of [textContent] in UTF-16 code units.
   int get length => textContent.length;
 }
 

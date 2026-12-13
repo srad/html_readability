@@ -16,6 +16,7 @@ final _name = RegExp(
   r'^\s*(?:(dc|dcterm|og|twitter|parsely|weibo:(article|webpage))\s*[-.:]\s*)?(author|creator|pub-date|description|title|site_name)\s*$',
   caseSensitive: false,
 );
+const _xhtml = 'http://www.w3.org/1999/xhtml';
 final _schema = RegExp(r'^https?://schema\.org/?$');
 final _entities = RegExp(r'&(quot|amp|apos|lt|gt);');
 final _numeric = RegExp(r'&#(?:x([0-9a-f]+)|([0-9]+));', caseSensitive: false);
@@ -59,7 +60,10 @@ String _title(Document doc) {
   return title;
 }
 
-String _innerTitle(Document doc) => doc.querySelector('title')?.text.trim()
+// Like document.title, ignore SVG and MathML title elements.
+String _innerTitle(Document doc) => doc.getElementsByTagName('title')
+    .where((e) => e.namespaceUri == null || e.namespaceUri == _xhtml)
+    .firstOrNull?.text.trim()
     .replaceAll(RegExp(r'[\t\n\f\r ]+'), ' ') ?? '';
 
 String? _unescape(String? value) {

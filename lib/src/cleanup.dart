@@ -9,6 +9,7 @@ const _presentation = {
   'frame', 'hspace', 'rules', 'style', 'valign', 'vspace',
 };
 const _dropSize = {'table', 'th', 'td', 'hr', 'pre'};
+final _leadingInt = RegExp(r'^\s*([+-]?\d+)');
 final _base64 = RegExp(r'^data:\s*([^\s;,]+)\s*;\s*base64\s*,', caseSensitive: false);
 final _imageSet = RegExp(r'\.(jpg|jpeg|png|webp)\s+\d');
 final _imageFile = RegExp(r'^\s*\S+\.(jpg|jpeg|png|webp)\S*\s*$');
@@ -43,7 +44,9 @@ bool _dataTable(Element table) {
       table.querySelector('col, colgroup, tfoot, thead, th') != null) return true;
   if (table.querySelector('table') != null) return false;
   int span(String? value) {
-    final n = int.tryParse(value ?? '');
+    // Like parseInt, read leading digits and ignore what follows.
+    final digits = _leadingInt.firstMatch(value ?? '')?[1];
+    final n = digits == null ? null : int.tryParse(digits);
     return n == null || n == 0 ? 1 : n;
   }
   var rows = 0, columns = 0;

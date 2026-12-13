@@ -53,6 +53,19 @@ void main() {
     expect(result.textContent, 'a b c\n\nd  e');
   });
 
+  test('an SVG title is not the page title', () {
+    final result = readability('<svg><title>Icon</title></svg><p>Text</p>',
+        fallbackTitle: 'Fallback');
+    expect(result.title, 'Fallback');
+  });
+
+  test('table spans are read like parseInt', () {
+    final row = '<tr><td colspan="5px"><a href="/a">Link</a></td></tr>';
+    final result = readability('<article><p>${'Prose, ' * 80}</p>'
+        '<table>$row$row</table></article>');
+    expect(result.htmlContent, contains('href="/a"'));
+  });
+
   test('metadata entities handle invalid Unicode scalar values', () {
     expect(readability('<meta property="og:title" content="&amp;#xD800;">'
         '<p>Body</p>').title, '\uFFFD');
